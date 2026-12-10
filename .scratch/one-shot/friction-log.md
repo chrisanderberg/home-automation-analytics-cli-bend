@@ -24,3 +24,5 @@ The observed-fraction proof previously stopped at Word.add. In Overflow.lean, ob
 The integrated CodeRabbit pass raised three unverified questions about the Python/Node boundary. Public-command runs confirmed that counters M and M−1 at M=9223372036854775807 produce distinct ranks even when both scores display 50.000000%, that a competitor unrankable only in AFTER disappears from both comparison populations, and that 00 and 0 produce identical detailed output. The CSV reader canonicalizes counters before JSON serialization, the driver constructs words directly from BigInt strings, and both population folds call include_shared with both eligibility flags.
 
 CodeRabbit found that default comparison rows still used tab stops. The summary now pads each field to a consistent column width. A public-command regression checks the rank, movement and change columns for short and long model names.
+
+The next review found ambiguous identities when identifiers contain the comparison separator and missing endpoint warnings in the default comparison. The summary escapes literal slashes and names each side with one-direction evidence. A command test covers both cases.

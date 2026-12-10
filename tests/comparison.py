@@ -63,6 +63,16 @@ class Comparison(unittest.TestCase):
         for field in ('1 → 1', 'unchanged', '0.000000 pp'):
             self.assertEqual(short.index(field), long.index(field))
 
+    def test_summary_distinguishes_slashes_and_flags_each_endpoint(self):
+        rows = ''.join(f'{model},{condition},{variant},1,1,{au},{ua}\n'
+                       for model, condition in [('a / b', 'c'), ('a', 'b / c')]
+                       for variant, au, ua in [('v', 0, 1), ('w', 1, 0)])
+        result = compare(rows)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for identity in (r'a \/ b / c', r'a / b \/ c'):
+            self.assertIn(identity + ' 1 → 1 unchanged −100.000000 pp BEFORE: one-direction, AFTER: one-direction',
+                          plain(result.stdout))
+
     def test_change_precedes_rounding(self):
         # Each score rounds to an even millionth at the midpoint.
         # Rounding them separately gives two millionths, but the change is one.

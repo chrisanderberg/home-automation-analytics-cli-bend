@@ -111,12 +111,12 @@ def compare(before, after, names, details=False):
         print('No shared rankable combinations')
     summary = []
     for key, pair, row in zip(keys, pairs, results, strict=True):
-        identity = ' / '.join(map(label, key))
+        identity = ' / '.join(label(part).replace('/', r'\/') for part in key)
         if 'ranks' not in row:
             reasons = [side + ': ' + (cell(values, None) if values else 'absent')
                        for side, values, ok in zip(('BEFORE', 'AFTER'), pair, row['eligible'])
                        if not ok]
-            summary.append([identity, '  '.join(reasons), '', ''])
+            summary.append([identity, '  '.join(reasons), '', '', ''])
             continue
         left, right = row['ranks']
         places = abs(left - right)
@@ -127,8 +127,10 @@ def compare(before, after, names, details=False):
         numerator = int(row['numerator'])
         micros = round(Fraction(abs(numerator) * 100_000_000, int(row['denominator'])))
         sign = '−' if numerator < 0 else '+' if numerator else ''
+        warnings = [f'{side}: one-direction' for side, values in zip(('BEFORE', 'AFTER'), pair)
+                    if '0' in values[2:]]
         summary.append([identity, f'{left} → {right}', movement,
-                        f'{sign}{micros // 1000000}.{micros % 1000000:06d} pp'])
+                        f'{sign}{micros // 1000000}.{micros % 1000000:06d} pp', ', '.join(warnings)])
     table(summary)
 
     if details and keys:
