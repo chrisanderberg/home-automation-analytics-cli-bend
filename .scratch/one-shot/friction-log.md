@@ -30,3 +30,5 @@ The next review found ambiguous identities when identifiers contain the comparis
 The fresh full-diff review after the comparison fixes was rejected at setup by the free CLI rate limit. CodeRabbit reported a 38-minute reset interval. Ticket 04 remains open until a fresh review of the final integrated commit returns zero findings.
 
 Review found that column padding concealed boundary spaces and that counting higher scores retained one stack frame per competitor. The public view now escapes boundary spaces. The Bend count carries a running total, with kernel-checked empty and step equations and a loop in the generated JavaScript.
+
+The candidate containing ticket closure received a tracker finding because the first clean review had yet to finish. Ticket 04 is open for this pass. The direct CLI receipt is retained under the Git directory so that recording the final receipt does not change the reviewed content.
