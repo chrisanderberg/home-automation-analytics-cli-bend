@@ -32,3 +32,14 @@ The fresh full-diff review after the comparison fixes was rejected at setup by t
 Review found that column padding concealed boundary spaces and that counting higher scores retained one stack frame per competitor. The public view now escapes boundary spaces. The Bend count carries a running total, with kernel-checked empty and step equations and a loop in the generated JavaScript.
 
 The candidate containing ticket closure received a tracker finding because the first clean review had yet to finish. Ticket 04 is open for this pass. The direct CLI receipt is retained under the Git directory so that recording the final receipt does not change the reviewed content.
+
+## Reproduce the integrated checks
+
+Review found that the earlier commands covered individual tickets. With the Lean executable on PATH as described above, run the complete suite from the repository root:
+
+    set -e
+    python3 -B -m unittest discover -s tests -p '*.py'
+    for p in proofs/*.bend; do bend "$p" --verdict; done
+    for p in proofs/*.lean; do lean "$p"; done
+
+Discovery includes both global ranks and comparison tests. The Bend loop includes the observed-fraction verdict.
