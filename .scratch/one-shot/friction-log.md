@@ -43,3 +43,5 @@ Review found that the earlier commands covered individual tickets. With the Lean
     for p in proofs/*.lean; do lean "$p"; done
 
 Discovery includes both global ranks and comparison tests. The Bend loop includes the observed-fraction verdict.
+
+CodeRabbit completed its fresh full-diff review from ced48ba through 30f0d1c with zero findings. That result closes ticket 04. The final handoff also requires a fresh receipt covering this tracker update.
