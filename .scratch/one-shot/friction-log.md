@@ -26,3 +26,5 @@ The integrated CodeRabbit pass raised three unverified questions about the Pytho
 CodeRabbit found that default comparison rows still used tab stops. The summary now pads each field to a consistent column width. A public-command regression checks the rank, movement and change columns for short and long model names.
 
 The next review found ambiguous identities when identifiers contain the comparison separator and missing endpoint warnings in the default comparison. The summary escapes literal slashes and names each side with one-direction evidence. A command test covers both cases.
+
+The fresh full-diff review after the comparison fixes was rejected at setup by the free CLI rate limit. CodeRabbit reported a 38-minute reset interval. Ticket 04 remains open until a fresh review of the final integrated commit returns zero findings.
