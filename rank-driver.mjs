@@ -25,6 +25,22 @@ function integer(word) {
   return n;
 }
 
+function percentage(fraction) {
+  if (!fraction) return 'unavailable';
+  const denominator = integer(fraction.denominator);
+  if (!denominator) return 'unavailable';
+  const scaled = integer(fraction.numerator) * 100000000n;
+  let units = scaled / denominator;
+  const twiceRemainder = 2n * (scaled % denominator);
+  if (twiceRemainder > denominator || (twiceRemainder === denominator && units % 2n)) units++;
+  return `${units / 1000000n}.${String(units % 1000000n).padStart(6, '0')}%`;
+}
+
+function measures(values, stationary) {
+  const [a, u] = values;
+  return [percentage(stationary), percentage(ranks.observed(word(a), word(u)))];
+}
+
 if (process.argv[3] === 'compare') {
   const pairs = rows.map(pair => pair.map(score));
   const populations = [0, 1].map(side => pairs.reduce((rest, [before, after]) =>
@@ -36,6 +52,11 @@ if (process.argv[3] === 'compare') {
     return { ranks: [ranks.rank(before, populations[0]), ranks.rank(after, populations[1])],
              numerator: String(delta), denominator: String(denominator) };
   });
+  if (process.argv[4] === '--details') {
+    results.forEach((result, i) => {
+      result.measures = rows[i].map((values, side) => values && measures(values, pairs[i][side]));
+    });
+  }
   console.log(JSON.stringify(results));
 } else {
   const scores = rows.map(score);
@@ -45,19 +66,8 @@ if (process.argv[3] === 'compare') {
   }
   const positions = scores.map(score => score && ranks.rank(score, population));
 
-  function percentage(fraction) {
-    if (!fraction) return 'unavailable';
-    const denominator = integer(fraction.denominator);
-    if (!denominator) return 'unavailable';
-    const scaled = integer(fraction.numerator) * 100000000n;
-    let units = scaled / denominator;
-    const twiceRemainder = 2n * (scaled % denominator);
-    if (twiceRemainder > denominator || (twiceRemainder === denominator && units % 2n)) units++;
-    return `${units / 1000000n}.${String(units % 1000000n).padStart(6, '0')}%`;
-  }
-
   const output = process.argv[3] === '--details'
-    ? rows.map(([a, u], i) => [positions[i], percentage(scores[i]), percentage(ranks.observed(word(a), word(u)))])
+    ? rows.map((values, i) => [positions[i], ...measures(values, scores[i])])
     : positions;
   console.log(JSON.stringify(output));
 }

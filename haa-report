@@ -83,13 +83,13 @@ def view(rows, details=False):
             print(*key, cells[key], stationary, observed, *rows[key], sep='\t')
 
 
-def compare(before, after, names):
+def compare(before, after, names, details=False):
     keys = sorted(before.keys() | after.keys())
     pairs = [[before.get(key), after.get(key)] for key in keys]
     with tempfile.TemporaryDirectory() as folder:
         module = Path(folder) / 'ranks.mjs'
         subprocess.run(['bend', ROOT / 'ranks.bend', '-o', module], check=True)
-        result = subprocess.run(['node', ROOT / 'rank-driver.mjs', module, 'compare'],
+        result = subprocess.run(['node', ROOT / 'rank-driver.mjs', module, 'compare', *(['--details'] if details else [])],
                                 input=json.dumps(pairs), text=True,
                                 stdout=subprocess.PIPE, check=True)
     print(f'BEFORE {names[0]} → AFTER {names[1]}')
@@ -117,6 +117,19 @@ def compare(before, after, names):
         print(label, f'{left} → {right}', movement,
               f'{sign}{micros // 1000000}.{micros % 1000000:06d} pp', sep='\t')
 
+    if details and keys:
+        print('model', 'condition', 'side', 'variant', 'status', 'stationary acceptability',
+              'observed acceptability', *HEADER[3:], sep='\t')
+        for key, pair, row in zip(keys, pairs, results, strict=True):
+            eligibility = row.get('eligible', (True, True))
+            for side, name, values, measures, eligible in zip(
+                    ('BEFORE', 'AFTER'), names, pair, row['measures'], eligibility, strict=True):
+                if values is None:
+                    print(*key, side, name, 'absent', *(['unavailable'] * 6), sep='\t')
+                else:
+                    status = cell(values, 'rankable' if eligible else None)
+                    print(*key, side, name, status, *measures, *values, sep='\t')
+
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
@@ -126,7 +139,7 @@ if __name__ == '__main__':
     for command in (view_parser, compare_parser):
         command.add_argument('input', type=Path)
         command.add_argument('variant')
-    view_parser.add_argument('--details', action='store_true')
+        command.add_argument('--details', action='store_true')
     compare_parser.add_argument('after')
     args = parser.parse_args()
     try:
@@ -134,7 +147,7 @@ if __name__ == '__main__':
             if args.variant == args.after:
                 raise ValueError('Select two different variants')
             names = (args.variant, args.after)
-            compare(*evidence(args.input, *names), names)
+            compare(*evidence(args.input, *names), names, args.details)
         else:
             view(*evidence(args.input, args.variant), details=args.details)
     except (ValueError, csv.Error, OSError, subprocess.CalledProcessError) as error:
