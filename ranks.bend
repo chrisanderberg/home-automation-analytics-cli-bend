@@ -36,3 +36,6 @@ def rank(target: Score, xs: List<Score>) -> Nat:
 
 def eligible(a: Bool, u: Bool, au: Bool, ua: Bool) -> Bool:
   Bool.and(Bool.and(a, u), Bool.or(au, ua))
+
+def observed(+a: Word(253n), u: Word(253n)) -> Score:
+  Fraction{a, Word.add(253n, a, u)}
