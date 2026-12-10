@@ -36,3 +36,15 @@ def rank(target: Score, xs: List<Score>) -> Nat:
 
 def eligible(a: Bool, u: Bool, au: Bool, ua: Bool) -> Bool:
   Bool.and(Bool.and(a, u), Bool.or(au, ua))
+
+def include_shared(before: Bool, after: Bool, candidate: Score, rest: List<Score>) -> List<Score>:
+  match before after:
+    case True{} True{}:
+      candidate <> rest
+    case x y:
+      rest
+
+def change_term(after: Score, before: Score) -> Word(253n):
+  match after before:
+    case Fraction{an, ad} Fraction{bn, bd}:
+      product(an, bd)
