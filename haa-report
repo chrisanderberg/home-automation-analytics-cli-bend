@@ -66,7 +66,7 @@ def table(rows):
     for row in rows:
         padded = [value.ljust(width) for value, width in zip(row, widths)]
         padded[-1] = row[-1]
-        print('  '.join(padded))
+        print('  '.join(padded).rstrip(' '))
 
 
 def run_driver(payload, *options):
@@ -109,13 +109,14 @@ def compare(before, after, names, details=False):
     print('Ranks among combinations rankable in both variants.')
     if not any('ranks' in row for row in results):
         print('No shared rankable combinations')
+    summary = []
     for key, pair, row in zip(keys, pairs, results, strict=True):
         identity = ' / '.join(map(label, key))
         if 'ranks' not in row:
             reasons = [side + ': ' + (cell(values, None) if values else 'absent')
                        for side, values, ok in zip(('BEFORE', 'AFTER'), pair, row['eligible'])
                        if not ok]
-            print(identity, *reasons, sep='\t')
+            summary.append([identity, '  '.join(reasons), '', ''])
             continue
         left, right = row['ranks']
         places = abs(left - right)
@@ -126,8 +127,9 @@ def compare(before, after, names, details=False):
         numerator = int(row['numerator'])
         micros = round(Fraction(abs(numerator) * 100_000_000, int(row['denominator'])))
         sign = '−' if numerator < 0 else '+' if numerator else ''
-        print(identity, f'{left} → {right}', movement,
-              f'{sign}{micros // 1000000}.{micros % 1000000:06d} pp', sep='\t')
+        summary.append([identity, f'{left} → {right}', movement,
+                        f'{sign}{micros // 1000000}.{micros % 1000000:06d} pp'])
+    table(summary)
 
     if details and keys:
         lines = [['model', 'condition', 'side', 'variant', 'status', 'stationary acceptability',

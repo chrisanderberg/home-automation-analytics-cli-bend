@@ -54,6 +54,15 @@ class Comparison(unittest.TestCase):
         without_extra = compare(rows.split('extra,')[0])
         self.assertEqual(plain(result.stdout).split('extra /')[0], plain(without_extra.stdout))
 
+    def test_summary_columns_line_up_for_different_label_widths(self):
+        rows = ''.join(f'{model},c,{variant},1,1,1,1\n'
+                       for model in ('A', 'long-model-name') for variant in ('v', 'w'))
+        result = compare(rows)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        short, long = result.stdout.splitlines()[-2:]
+        for field in ('1 → 1', 'unchanged', '0.000000 pp'):
+            self.assertEqual(short.index(field), long.index(field))
+
     def test_change_precedes_rounding(self):
         # Each score rounds to an even millionth at the midpoint.
         # Rounding them separately gives two millionths, but the change is one.
