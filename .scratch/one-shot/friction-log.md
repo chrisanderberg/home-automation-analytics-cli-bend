@@ -16,3 +16,7 @@ For comparison, the Bend checker rejected a match on a computed Boolean. Matchin
 
 For paired details, the first five-row comparison test exited with status 2 because only view accepted --details. Both commands now accept the flag and use the same formatter for Bend's stationary and observed fractions. The comparison keeps each present side's original counters even when its partner is absent or unrankable.
 Git had no author configured in this worktree. The commit uses the existing Codex repository author through per-command Git options.
+
+The integrated review found that tabs let long condition names and unrankable statuses shift later columns. The grid and both detail tables now pad each column to its longest displayed value. Identifiers use visible ASCII escapes for Unicode, backslashes and controls. A public-command test checks column positions with a long condition, a wide character, a tab and an unrankable row. Both commands now share one Bend compile and Node execution path.
+
+The observed-fraction proof previously stopped at Word.add. In Overflow.lean, observed_sum proves the decoded sum equals the natural sum for every pair of export counters. observed_unavailable checks the zero case and observed_value checks the rational value. The no_recovery and no_loss theorems check the two stationary endpoints using the word numerator and denominator identified by ranking.bend. These checks use the same unsigned-word model as the ranking proof.

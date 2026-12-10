@@ -98,4 +98,42 @@ theorem reverse_change {x y : Evidence} (hx : Eligible x) (hy : Eligible y) :
 theorem reverse_movement (before after : Nat) :
     (after : Int) - before = -((before : Int) - after) := by omega
 
+-- proofs/observed.bend identifies these two words in R.observed.
+theorem observed_sum (e : Evidence) :
+    (encode e.a + encode e.u).toNat = e.a.val + e.u.val := by
+  rw [BitVec.toNat_add, encode_exact, encode_exact, Nat.mod_eq_of_lt]
+  have := e.a.isLt
+  have := e.u.isLt
+  omega
+
+theorem observed_unavailable (e : Evidence) :
+    (encode e.a + encode e.u).toNat = 0 ↔ e.a.val = 0 ∧ e.u.val = 0 := by
+  rw [observed_sum]
+  omega
+
+theorem observed_value (e : Evidence) :
+    ((encode e.a).toNat : Rat) / (encode e.a + encode e.u).toNat =
+      (e.a.val : Rat) / (e.a.val + e.u.val : Nat) := by
+  rw [encode_exact, observed_sum]
+
+-- proofs/ranking.bend identifies these words in R.score.
+def wordScore (e : Evidence) : Rat :=
+  ((numerator e).toNat : Rat) / (denominator e).toNat
+
+theorem no_recovery (e : Evidence) (_ : Eligible e) (h : e.ua.val = 0) :
+    wordScore e = 0 := by
+  unfold wordScore numerator
+  rw [product_exact, h]
+  simp [Rat.div_def, Rat.zero_mul]
+
+theorem no_loss (e : Evidence) (ok : Eligible e) (h : e.au.val = 0) :
+    wordScore e = 1 := by
+  have pos := total_positive ok
+  simp [total, bad, h] at pos
+  have nz := Rat.ne_of_gt (Rat.natCast_lt_natCast.mpr pos)
+  unfold wordScore numerator
+  rw [product_exact, denominator_exact]
+  simp only [total, bad, h, Nat.zero_mul, Nat.add_zero]
+  exact Rat.mul_inv_cancel _ nz
+
 end GlobalRanks

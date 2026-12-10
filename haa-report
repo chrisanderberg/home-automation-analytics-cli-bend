@@ -57,53 +57,65 @@ def cell(values, rank):
     return 'unrankable (' + ', '.join(reasons) + ')'
 
 
-def view(rows, details=False):
+def label(value):
+    return value.encode('unicode_escape').decode('ascii').replace(chr(127), r'\x7f')
+
+
+def table(rows):
+    widths = [max(map(len, column)) for column in zip(*rows, strict=True)]
+    for row in rows:
+        padded = [value.ljust(width) for value, width in zip(row, widths)]
+        padded[-1] = row[-1]
+        print('  '.join(padded))
+
+
+def run_driver(payload, *options):
     with tempfile.TemporaryDirectory() as folder:
         module = Path(folder) / 'ranks.mjs'
         subprocess.run(['bend', ROOT / 'ranks.bend', '-o', module], check=True)
-        result = subprocess.run(['node', ROOT / 'rank-driver.mjs', module, *(['--details'] if details else [])],
-                                input=json.dumps(list(rows.values())), text=True,
+        result = subprocess.run(['node', ROOT / 'rank-driver.mjs', module, *options],
+                                input=json.dumps(payload), text=True,
                                 stdout=subprocess.PIPE, check=True)
-    results = dict(zip(rows, json.loads(result.stdout), strict=True))
+    return json.loads(result.stdout)
+
+
+def view(rows, details=False):
+    results = dict(zip(rows, run_driver(list(rows.values()), *(['--details'] if details else [])), strict=True))
     cells = {key: cell(rows[key], value[0] if details else value) for key, value in results.items()}
     print('Global ranks within this variant')
     if not cells:
         print('No evidence')
         return
     conditions = sorted({condition for _, condition in cells})
-    print('model', *conditions, sep='\t')
+    grid = [['model', *map(label, conditions)]]
     for model in sorted({model for model, _ in cells}):
-        print(model, *(cells.get((model, c), 'absent') for c in conditions), sep='\t')
+        grid.append([label(model), *(cells.get((model, c), 'absent') for c in conditions)])
+    table(grid)
 
     if details:
-        print('model', 'condition', 'global rank', 'stationary acceptability',
-              'observed acceptability', *HEADER[3:], sep='\t')
+        lines = [['model', 'condition', 'global rank', 'stationary acceptability',
+              'observed acceptability', *HEADER[3:]]]
         for key in sorted(rows):
             _, stationary, observed = results[key]
-            print(*key, cells[key], stationary, observed, *rows[key], sep='\t')
+            lines.append([*map(label, key), cells[key], stationary, observed, *rows[key]])
+        table(lines)
 
 
 def compare(before, after, names, details=False):
     keys = sorted(before.keys() | after.keys())
     pairs = [[before.get(key), after.get(key)] for key in keys]
-    with tempfile.TemporaryDirectory() as folder:
-        module = Path(folder) / 'ranks.mjs'
-        subprocess.run(['bend', ROOT / 'ranks.bend', '-o', module], check=True)
-        result = subprocess.run(['node', ROOT / 'rank-driver.mjs', module, 'compare', *(['--details'] if details else [])],
-                                input=json.dumps(pairs), text=True,
-                                stdout=subprocess.PIPE, check=True)
-    print(f'BEFORE {names[0]} → AFTER {names[1]}')
+    results = run_driver(pairs, 'compare', *(['--details'] if details else []))
+    print(f'BEFORE {label(names[0])} → AFTER {label(names[1])}')
     print('Ranks among combinations rankable in both variants.')
-    results = json.loads(result.stdout)
     if not any('ranks' in row for row in results):
         print('No shared rankable combinations')
     for key, pair, row in zip(keys, pairs, results, strict=True):
-        label = ' / '.join(key)
+        identity = ' / '.join(map(label, key))
         if 'ranks' not in row:
             reasons = [side + ': ' + (cell(values, None) if values else 'absent')
                        for side, values, ok in zip(('BEFORE', 'AFTER'), pair, row['eligible'])
                        if not ok]
-            print(label, *reasons, sep='\t')
+            print(identity, *reasons, sep='\t')
             continue
         left, right = row['ranks']
         places = abs(left - right)
@@ -114,21 +126,22 @@ def compare(before, after, names, details=False):
         numerator = int(row['numerator'])
         micros = round(Fraction(abs(numerator) * 100_000_000, int(row['denominator'])))
         sign = '−' if numerator < 0 else '+' if numerator else ''
-        print(label, f'{left} → {right}', movement,
+        print(identity, f'{left} → {right}', movement,
               f'{sign}{micros // 1000000}.{micros % 1000000:06d} pp', sep='\t')
 
     if details and keys:
-        print('model', 'condition', 'side', 'variant', 'status', 'stationary acceptability',
-              'observed acceptability', *HEADER[3:], sep='\t')
+        lines = [['model', 'condition', 'side', 'variant', 'status', 'stationary acceptability',
+              'observed acceptability', *HEADER[3:]]]
         for key, pair, row in zip(keys, pairs, results, strict=True):
             eligibility = row.get('eligible', (True, True))
             for side, name, values, measures, eligible in zip(
                     ('BEFORE', 'AFTER'), names, pair, row['measures'], eligibility, strict=True):
                 if values is None:
-                    print(*key, side, name, 'absent', *(['unavailable'] * 6), sep='\t')
+                    lines.append([*map(label, key), side, label(name), 'absent', *(['unavailable'] * 6)])
                 else:
                     status = cell(values, 'rankable' if eligible else None)
-                    print(*key, side, name, status, *measures, *values, sep='\t')
+                    lines.append([*map(label, key), side, label(name), status, *measures, *values])
+        table(lines)
 
 
 if __name__ == '__main__':
