@@ -48,3 +48,6 @@ def change_term(after: Score, before: Score) -> Word(253n):
   match after before:
     case Fraction{an, ad} Fraction{bn, bd}:
       product(an, bd)
+
+def observed(+a: Word(253n), u: Word(253n)) -> Score:
+  Fraction{a, Word.add(253n, a, u)}

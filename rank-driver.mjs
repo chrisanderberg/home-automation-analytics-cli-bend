@@ -43,5 +43,21 @@ if (process.argv[3] === 'compare') {
   for (const score of scores) {
     if (score) population = { $: 'Con', head: score, tail: population };
   }
-  console.log(JSON.stringify(scores.map(score => score && ranks.rank(score, population))));
+  const positions = scores.map(score => score && ranks.rank(score, population));
+
+  function percentage(fraction) {
+    if (!fraction) return 'unavailable';
+    const denominator = integer(fraction.denominator);
+    if (!denominator) return 'unavailable';
+    const scaled = integer(fraction.numerator) * 100000000n;
+    let units = scaled / denominator;
+    const twiceRemainder = 2n * (scaled % denominator);
+    if (twiceRemainder > denominator || (twiceRemainder === denominator && units % 2n)) units++;
+    return `${units / 1000000n}.${String(units % 1000000n).padStart(6, '0')}%`;
+  }
+
+  const output = process.argv[3] === '--details'
+    ? rows.map(([a, u], i) => [positions[i], percentage(scores[i]), percentage(ranks.observed(word(a), word(u)))])
+    : positions;
+  console.log(JSON.stringify(output));
 }

@@ -74,4 +74,28 @@ theorem higher_exact {x y : Evidence} (hx : Eligible x) (hy : Eligible y) :
   rw [Rat.div_lt_iff py, rearrange, Rat.lt_div_iff px]
   simp [← Rat.natCast_mul, Rat.natCast_lt_natCast]
 
+-- The driver widens cross products before signed subtraction and multiplies
+-- denominators with unbounded integers. Interpret that fraction in Rat.
+def change (before after : Evidence) : Rat :=
+  ((cross after before).toNat - ((cross before after).toNat : Rat)) /
+    ((denominator after).toNat * ((denominator before).toNat : Rat))
+
+theorem change_exact {x y : Evidence} (hx : Eligible x) (hy : Eligible y) :
+    change x y = stationary y - stationary x := by
+  have px : (0 : Rat) < (total x : Rat) := Rat.natCast_lt_natCast.mpr (total_positive hx)
+  have py : (0 : Rat) < (total y : Rat) := Rat.natCast_lt_natCast.mpr (total_positive hy)
+  unfold change stationary
+  simp only [cross_exact, denominator_exact, Rat.natCast_mul]
+  have az := Rat.div_mul_cancel (a := (good y : Rat) * total x - (good x : Rat) * total y) (Rat.ne_of_gt (Rat.mul_pos py px))
+  have ax := Rat.div_mul_cancel (a := (good x : Rat)) (Rat.ne_of_gt px)
+  have ay := Rat.div_mul_cancel (a := (good y : Rat)) (Rat.ne_of_gt py)
+  grind
+
+theorem reverse_change {x y : Evidence} (hx : Eligible x) (hy : Eligible y) :
+    change y x = -(change x y) := by
+  rw [change_exact hy hx, change_exact hx hy, Rat.neg_sub]
+
+theorem reverse_movement (before after : Nat) :
+    (after : Int) - before = -((before : Int) - after) := by omega
+
 end GlobalRanks

@@ -8,11 +8,11 @@ HEADER = ('model,condition,variant,acceptable_holding_ms,unacceptable_holding_ms
           'acceptable_to_unacceptable_transitions,unacceptable_to_acceptable_transitions\n')
 
 
-def view(rows, variant='v'):
+def view(rows, variant='v', *options):
     with tempfile.TemporaryDirectory() as directory:
         source = Path(directory) / 'evidence.csv'
         source.write_text(HEADER + rows)
-        return subprocess.run([ROOT / 'haa-report', 'view', source, variant],
+        return subprocess.run([ROOT / 'haa-report', 'view', source, variant, *options],
                               text=True, capture_output=True)
 
 
@@ -30,6 +30,21 @@ class GlobalRanks(unittest.TestCase):
                       'sunset,evening,all-models,150,25,3,3\n', 'all-models')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('model\tevening\toccupied\nfixed\t2\t2\nsunset\t1\tabsent', result.stdout)
+
+    def test_web_details(self):
+        result = view('fixed,evening,v,100,20,3,1\n', 'v', '--details')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('fixed\tevening\t1\t62.500000%\t83.333333%\t100\t20\t3\t1', result.stdout)
+        self.assertIn('acceptable_to_unacceptable_transitions\tunacceptable_to_acceptable_transitions', result.stdout)
+
+    def test_detail_rounding_and_zero_duration(self):
+        result = view('even,c,v,1,511,1,1\nodd,c,v,3,509,1,1\nempty,c,v,0,0,0,0\n',
+                      'v', '--details')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('even\tc\t2\t0.195312%\t0.195312%', result.stdout)
+        self.assertIn('odd\tc\t1\t0.585938%\t0.585938%', result.stdout)
+        self.assertIn('empty\tc\tunrankable (zero acceptable holding time, zero unacceptable holding time, no transitions)'
+                      '\tunavailable\tunavailable\t0\t0\t0\t0', result.stdout)
 
     def test_full_range_scores_round_alike(self):
         m = 9223372036854775807
