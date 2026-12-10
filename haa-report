@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+import argparse
+import csv
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+HEADER = ('model,condition,variant,acceptable_holding_ms,unacceptable_holding_ms,'
+          'acceptable_to_unacceptable_transitions,unacceptable_to_acceptable_transitions').split(',')
+MAX = '9223372036854775807'
+
+
+def evidence(path, variant):
+    selected = {}
+    seen = set()
+    with path.open(encoding='utf-8', newline='') as source:
+        reader = csv.reader(source, strict=True)
+        if next(reader, None) != HEADER:
+            raise ValueError('Expected the exact seven-column evidence header')
+        for fields in reader:
+            if len(fields) != 7 or any(not value.strip() for value in fields[:3]):
+                raise ValueError(f'Row {reader.line_num}: malformed evidence row')
+            identity = tuple(fields[:3])
+            if identity in seen:
+                raise ValueError(f'Row {reader.line_num}: duplicate identity')
+            seen.add(identity)
+            values = []
+            for raw in fields[3:]:
+                value = raw.lstrip('0') or '0'
+                if not re.fullmatch('[0-9]+', raw) or (len(value), value) > (len(MAX), MAX):
+                    raise ValueError(f'Row {reader.line_num}: invalid counter')
+                values.append(value)
+            if identity[2] == variant:
+                selected[identity[:2]] = values
+    if seen and not selected:
+        raise ValueError(f'Unavailable variant: {variant}')
+    return selected
+
+
+def cell(values, rank):
+    a, u, au, ua = values
+    if rank:
+        return str(rank) + (' (one-direction)' if '0' in (au, ua) else '')
+    reasons = []
+    if a == '0':
+        reasons.append('zero acceptable holding time')
+    if u == '0':
+        reasons.append('zero unacceptable holding time')
+    if au == ua == '0':
+        reasons.append('no transitions')
+    return 'unrankable (' + ', '.join(reasons) + ')'
+
+
+def view(rows):
+    with tempfile.TemporaryDirectory() as folder:
+        module = Path(folder) / 'ranks.mjs'
+        subprocess.run(['bend', ROOT / 'ranks.bend', '-o', module], check=True)
+        result = subprocess.run(['node', ROOT / 'rank-driver.mjs', module],
+                                input=json.dumps(list(rows.values())), text=True,
+                                stdout=subprocess.PIPE, check=True)
+    cells = {key: cell(rows[key], rank) for key, rank in zip(rows, json.loads(result.stdout), strict=True)}
+    print('Global ranks within this variant')
+    if not cells:
+        print('No evidence')
+        return
+    conditions = sorted({condition for _, condition in cells})
+    print('model', *conditions, sep='\t')
+    for model in sorted({model for model, _ in cells}):
+        print(model, *(cells.get((model, c), 'absent') for c in conditions), sep='\t')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('command', choices=['view'])
+    parser.add_argument('input', type=Path)
+    parser.add_argument('variant')
+    args = parser.parse_args()
+    try:
+        view(evidence(args.input, args.variant))
+    except (ValueError, csv.Error, OSError, subprocess.CalledProcessError) as error:
+        sys.exit(f'Error: {error}')
