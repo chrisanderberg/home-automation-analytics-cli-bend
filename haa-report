@@ -58,7 +58,11 @@ def cell(values, rank):
 
 
 def label(value):
-    return value.encode('unicode_escape').decode('ascii').replace(chr(127), r'\x7f')
+    leading = len(value) - len(value.lstrip(' '))
+    trailing = len(value) - len(value.rstrip(' '))
+    core = value.strip(' ')
+    visible = core.encode('unicode_escape').decode('ascii').replace(chr(127), r'\x7f')
+    return r'\x20' * leading + visible + r'\x20' * trailing
 
 
 def table(rows):

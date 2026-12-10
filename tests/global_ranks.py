@@ -28,6 +28,11 @@ class GlobalRanks(unittest.TestCase):
         self.assertEqual(plain(result.stdout).splitlines(), [
             'Global ranks within this variant', 'model c', 'A 1', 'B 1', 'C 3'])
 
+    def test_boundary_spaces_remain_visible_after_padding(self):
+        result = view('A,c,v,1,1,1,1\nA ,c,v,1,1,1,1\n A,c,v,1,1,1,1\n')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(plain(result.stdout).splitlines()[2:], [r'\x20A 1', 'A 1', r'A\x20 1'])
+
     def test_web_light_color_export(self):
         result = view('fixed,evening,all-models,100,20,3,1\n'
                       'fixed,occupied,all-models,100,20,3,1\n'

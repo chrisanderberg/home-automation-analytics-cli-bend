@@ -20,8 +20,11 @@ def strict_comparison(+ln: Word(253n), +ld: Word(253n), +rn: Word(253n), +rd: Wo
 def empty_population(target: R.Score) -> {R.rank(target, Nil{}) == 1n : Nat}:
   {==}
 
-def count_step(+target: R.Score, h: R.Score, t: List<R.Score>) ->
-  {R.count_higher(target, h <> t) == R.increment(R.higher(h, target), R.count_higher(target, t)) : Nat}:
+def count_end(target: R.Score, n: Nat) -> {R.count_higher_from(target, Nil{}, n) == n : Nat}:
+  {==}
+
+def count_step(+target: R.Score, h: R.Score, t: List<R.Score>, n: Nat) ->
+  {R.count_higher_from(target, h <> t, n) == R.count_higher_from(target, t, R.increment(R.higher(h, target), n)) : Nat}:
   {==}
 
 # Each counter is less than 2^63, so each product is less than

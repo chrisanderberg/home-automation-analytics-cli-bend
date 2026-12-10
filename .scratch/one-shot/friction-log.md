@@ -28,3 +28,5 @@ CodeRabbit found that default comparison rows still used tab stops. The summary 
 The next review found ambiguous identities when identifiers contain the comparison separator and missing endpoint warnings in the default comparison. The summary escapes literal slashes and names each side with one-direction evidence. A command test covers both cases.
 
 The fresh full-diff review after the comparison fixes was rejected at setup by the free CLI rate limit. CodeRabbit reported a 38-minute reset interval. Ticket 04 remains open until a fresh review of the final integrated commit returns zero findings.
+
+Review found that column padding concealed boundary spaces and that counting higher scores retained one stack frame per competitor. The public view now escapes boundary spaces. The Bend count carries a running total, with kernel-checked empty and step equations and a loop in the generated JavaScript.

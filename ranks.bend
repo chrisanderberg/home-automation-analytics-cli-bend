@@ -24,12 +24,15 @@ def increment(b: Bool, n: Nat) -> Nat:
     case False{}:
       n
 
-def count_higher(+target: Score, xs: List<Score>) -> Nat:
+def count_higher_from(+target: Score, xs: List<Score>, total: Nat) -> Nat:
   match xs:
     case Nil{}:
-      0n
+      total
     case h <> t:
-      increment(higher(h, target), count_higher(target, t))
+      count_higher_from(target, t, increment(higher(h, target), total))
+
+def count_higher(target: Score, xs: List<Score>) -> Nat:
+  count_higher_from(target, xs, 0n)
 
 def rank(target: Score, xs: List<Score>) -> Nat:
   1n+count_higher(target, xs)
