@@ -23,3 +23,9 @@ For every code review and implementation handoff, follow the complete `code-revi
 Capture the operator's requirements on `one-shot` before development. Record which prototype behaviors matter and which decisions the operator delegates. Use the agreed spec to guide a single implementation attempt on that branch. During the retrospective, compare the result with the acceptance criteria and record what to carry into the next iteration on `main`. Keep the experimental implementation on `one-shot`.
 
 Use the Typer commands and small evidence CSVs to check the agreed report math and domain language. Before implementing the first report, confirm the Bend toolchain and run a small proof with it. Record tooling problems, review findings that caused rework, and their resolutions in `.scratch/one-shot/friction-log.md`.
+
+## Evaluating a one-shot
+
+At handoff, give the operator a repeatable trial from a fresh checkout using sample evidence. Include the commands, what to inspect, the expected result, and how to remove trial data. Give the operator a way to judge whether the result answers their automation question as well as a way to check numerical correctness.
+
+After the operator tries it, compare their feedback with the acceptance criteria and the friction log. For each consequential mismatch, identify what earlier guidance would have helped the next agent, or record the open question if the requirement is still unsettled. Bring those lessons to main as focused edits to project goals, vocabulary, examples, and workflow instructions. Keep the implementation and its experiment-specific tests on the experiment branch. As requirements settle, an implementation-independent executable contract can join the docs on main when the operator agrees on the behavior it guarantees.
